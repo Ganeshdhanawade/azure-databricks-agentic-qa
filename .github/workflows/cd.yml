@@ -22,7 +22,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: main # ${{ inputs.target }}
+    environment: ${{ inputs.target }}
     steps:
       - uses: actions/checkout@v4
 
