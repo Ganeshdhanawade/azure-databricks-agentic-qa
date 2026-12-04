@@ -5,7 +5,7 @@
 # principals are still placeholders for a future milestone.
 
 bundle:
-  name: policypilot
+  name: topdatabrikecatelog
 
 include:
   - resources/apps.yml
@@ -15,7 +15,7 @@ include:
 variables:
   catalog:
     description: Unity Catalog catalog name for this environment
-    default: topsecretcatalog
+    default: topdatabrikecatelog
   groq_api_key:
     description: >-
       Groq API key for the Unity Gateway model provider service (resources/ai_gateway.yml).
@@ -30,11 +30,11 @@ targets:
     mode: development
     default: true
     workspace:
-      host:  https://adb-7405614181918800.0.azuredatabricks.net
+      host:  https://adb-7405605827884090.10.azuredatabricks.net
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
     variables:
-      catalog: topsecretcatalog
-      admin_user: yashstudy02@gmail.com
+      catalog: topdatabrikecatelog
+      admin_user: dhanawadeganesh386@gmail.com
 
   staging:
     mode: production
