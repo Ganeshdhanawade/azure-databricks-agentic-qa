@@ -78,7 +78,7 @@ def build_graph(llm: LLMClient, store: VectorStore):
 
     def retrieve_node(state: AgentState) -> AgentState:
         ticker_hint = state.get("ticker_hint")
-        results = retrieve(store, state["search_query"], k=5, ticker=ticker_hint)
+        results = retrieve(store, state["search_query"], k=3, ticker=ticker_hint)
         metadata = filing_metadata(ticker_hint) if ticker_hint else None
         return {"results": results, "metadata": metadata}
 
