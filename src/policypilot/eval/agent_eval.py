@@ -41,17 +41,31 @@ class _TracedVectorStore:
         self._inner.upsert(ids, texts, metadatas)
 
     @mlflow.trace(span_type=SpanType.RETRIEVER)
-    def search(self, query: str, k: int = 5) -> list[SearchResult]:
-        results = self._inner.search(query, k=k)
-        span = mlflow.get_current_active_span()
-        if span is not None:
-            span.set_outputs(
-                [
-                    Document(page_content=r.text, metadata=r.metadata or {}, id=str(i))
-                    for i, r in enumerate(results)
-                ]
-            )
-        return results
+    def search(
+            self, query: str, k: int = 5, ticker: str | None = None
+        ) -> list[SearchResult]:
+            results = self._inner.search(query, k=k, ticker=ticker)
+            span = mlflow.get_current_active_span()
+            if span is not None:
+                span.set_outputs(
+                    [
+                        Document(page_content=r.text, metadata=r.metadata or {}, id=str(i))
+                        for i, r in enumerate(results)
+                    ]
+                )
+            return results
+    # @mlflow.trace(span_type=SpanType.RETRIEVER)
+    # def search(self, query: str, k: int = 5) -> list[SearchResult]:
+    #     results = self._inner.search(query, k=k)
+    #     span = mlflow.get_current_active_span()
+    #     if span is not None:
+    #         span.set_outputs(
+    #             [
+    #                 Document(page_content=r.text, metadata=r.metadata or {}, id=str(i))
+    #                 for i, r in enumerate(results)
+    #             ]
+    #         )
+    #     return results
 
 
 def load_golden_dataset() -> list[dict]:
