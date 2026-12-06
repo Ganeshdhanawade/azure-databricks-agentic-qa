@@ -42,7 +42,10 @@ def run_ingestion(tickers: list[str] | None = None) -> int:
     settings = get_settings()
     tickers = tickers or DEFAULT_TICKERS
     #client = EdgarClient(user_agent=settings.sec_user_agent)
-    client = EdgarClient(user_agent=os.environ.get("SEC_EDGAR_USER_AGENT") or settings.sec_user_agent)
+    client = EdgarClient(
+        user_agent=os.environ.get("SEC_EDGAR_USER_AGENT")
+        or settings.sec_user_agent
+    )
     store = get_vector_store()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
