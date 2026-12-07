@@ -5,18 +5,17 @@ doesn't provide. Local dev still calls Groq directly with a raw
 `GROQ_API_KEY` from `.env` — guardrail-free by design (see docs/UPGRADE_PLAN.md), since local
 is a developer sandbox never exposed to untrusted users.
 """
-
-
 from __future__ import annotations
 
 from typing import Protocol
 
 from policypilot.config import (
     AI_GATEWAY_MODEL_SERVICE,
-    OPENROUTER_MODEL,
     OPENROUTER_BASE_URL,
+    OPENROUTER_MODEL,
     get_settings,
 )
+
 
 
 class LLMClient(Protocol):
