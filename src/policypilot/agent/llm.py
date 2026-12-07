@@ -17,7 +17,6 @@ from policypilot.config import (
 )
 
 
-
 class LLMClient(Protocol):
     def complete(self, system: str, messages: list[dict]) -> str: ...
 

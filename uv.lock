@@ -3661,6 +3661,11 @@ eval = [
     { name = "mlflow", extra = ["databricks"] },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "ruff" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.12.3" },
@@ -3680,6 +3685,9 @@ requires-dist = [
     { name = "streamlit", specifier = ">=1.40.0" },
 ]
 provides-extras = ["databricks", "eval", "dev"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "ruff", specifier = ">=0.16.5" }]
 
 [[package]]
 name = "prettytable"
