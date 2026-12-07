@@ -5,6 +5,7 @@ doesn't provide. Local dev still calls Groq directly with a raw
 `GROQ_API_KEY` from `.env` — guardrail-free by design (see docs/UPGRADE_PLAN.md), since local
 is a developer sandbox never exposed to untrusted users.
 """
+
 from __future__ import annotations
 
 from typing import Protocol
@@ -88,8 +89,7 @@ def get_llm_client() -> LLMClient:
     if settings.is_local:
         if not settings.openrouter_api_key:
             raise RuntimeError(
-                "OPENROUTER_API_KEY is not set. "
-                "Add your OpenRouter key to the .env file."
+                "OPENROUTER_API_KEY is not set. Add your OpenRouter key to the .env file."
             )
 
         return OpenRouterLLMClient(

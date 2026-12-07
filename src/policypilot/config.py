@@ -17,8 +17,26 @@ CHROMA_DIR = DATA_DIR / "chroma"
 
 # A diversified set of large, well-known filers across sectors.
 DEFAULT_TICKERS = [
-    "AAPL", "MSFT", "JPM", "GOOGL", "AMZN", "META", "NVDA", "TSLA", "JNJ", "V",
-    "WMT", "CVX", "PG", "HD", "BAC", "KO", "PEP", "CSCO", "INTC", "DIS",
+    "AAPL",
+    "MSFT",
+    "JPM",
+    "GOOGL",
+    "AMZN",
+    "META",
+    "NVDA",
+    "TSLA",
+    "JNJ",
+    "V",
+    "WMT",
+    "CVX",
+    "PG",
+    "HD",
+    "BAC",
+    "KO",
+    "PEP",
+    "CSCO",
+    "INTC",
+    "DIS",
 ]
 
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
@@ -62,7 +80,6 @@ def get_settings() -> Settings:
         databricks_host=os.environ.get("DATABRICKS_HOST") or None,
         databricks_token=os.environ.get("DATABRICKS_TOKEN") or None,
     )
-
 
 
 # """Environment-driven configuration. Picks local vs. Databricks backends via PP_ENV."""
