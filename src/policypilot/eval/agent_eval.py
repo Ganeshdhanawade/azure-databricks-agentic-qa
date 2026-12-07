@@ -31,14 +31,7 @@ from policypilot.config import REPO_ROOT, get_settings
 from policypilot.ingestion.pipeline import get_vector_store
 from policypilot.retrieval.base import SearchResult, VectorStore
 
-
-GOLDEN_PATH = (
-    REPO_ROOT
-    / "src"
-    / "policypilot"
-    / "eval"
-    / "golden_dataset.jsonl"
-)
+GOLDEN_PATH = REPO_ROOT / "src" / "policypilot" / "eval" / "golden_dataset.jsonl"
 
 
 class _TracedVectorStore:
@@ -80,9 +73,7 @@ def load_golden_dataset() -> list[dict]:
     """Load evaluation questions from the golden dataset."""
 
     if not GOLDEN_PATH.exists():
-        raise FileNotFoundError(
-            f"Golden dataset not found: {GOLDEN_PATH}"
-        )
+        raise FileNotFoundError(f"Golden dataset not found: {GOLDEN_PATH}")
 
     return [
         json.loads(line)
@@ -128,14 +119,9 @@ def run_agent_eval() -> dict:
     dataset = load_golden_dataset()
 
     if not dataset:
-        raise ValueError(
-            f"No evaluation questions found in {GOLDEN_PATH}"
-        )
+        raise ValueError(f"No evaluation questions found in {GOLDEN_PATH}")
 
-    data = [
-        {"inputs": {"question": item["question"]}}
-        for item in dataset
-    ]
+    data = [{"inputs": {"question": item["question"]}} for item in dataset]
 
     predict_fn = _build_predict_fn(llm, store)
 
@@ -158,7 +144,6 @@ def run_agent_eval() -> dict:
 
 if __name__ == "__main__":
     run_agent_eval()
-
 
 
 # from __future__ import annotations

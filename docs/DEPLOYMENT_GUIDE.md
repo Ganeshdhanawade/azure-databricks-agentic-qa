@@ -144,8 +144,9 @@ context) → `verify` (hard citation gate).
 ⚠️ **Ticker-detection bug**: don't do this —
 
 ```python
-for word in question.upper().split():   # BUG: uppercases everything first,
-    if word == word.upper(): ...        # so this check always passes!
+for word in question.upper().split():  # BUG: uppercases everything first,
+    if word == word.upper():
+        ...  # so this check always passes!
 ```
 
 Match against your known ticker list instead:
@@ -300,8 +301,8 @@ vault's Properties tab (`/subscriptions/.../resourceGroups/.../providers/Microso
 New notebook, run:
 
 ```python
-dbutils.secrets.listScopes()                       # should show your scope
-dbutils.secrets.list("policypilot-kv-scope")        # should show groq-api-key
+dbutils.secrets.listScopes()  # should show your scope
+dbutils.secrets.list("policypilot-kv-scope")  # should show groq-api-key
 ```
 
 ---
@@ -625,6 +626,7 @@ app's own service principal — read and pass them:
 
 ```python
 import os
+
 client = VectorSearchClient(
     workspace_url=os.environ.get("DATABRICKS_HOST"),
     service_principal_client_id=os.environ.get("DATABRICKS_CLIENT_ID"),
