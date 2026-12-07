@@ -18,44 +18,95 @@
 
 resources:
   model_provider_services:
-    groq:
+    openrouter:
       parent: schemas/${var.catalog}.filing
-      model_provider_service_id: groq
-      comment: Groq's OpenAI-compatible API (key injected from Azure Key Vault at deploy time)
+      model_provider_service_id: openrouter
+      comment: OpenRouter OpenAI-compatible API using NVIDIA Nemotron 3.5 Super VL free model
       config:
         provider_type: EXTERNAL_MODEL_PROVIDER_TYPE_CUSTOM
         targets:
-          - model: openai/gpt-oss-120b
-            native_api_types: [openai/v1/chat/completions]
+          - model: nvidia/nemotron-3.5-super-vl:free
+            native_api_types:
+              - openai/v1/chat/completions
         custom:
           direct:
-            # CUSTOM posts to this URL verbatim (no path appended), so it must be the full
-            # chat-completions endpoint, not the /openai/v1 base.
-            base_url: https://api.groq.com/openai/v1/chat/completions
+            # Full OpenRouter Chat Completions endpoint
+            base_url: https://openrouter.ai/api/v1/chat/completions
             api_key:
-              plaintext: ${var.groq_api_key}
+              plaintext: ${var.openrouter_api_key}
       grants:
         - principal: ${var.admin_user}
-          privileges: [MANAGE, EXECUTE]
+          privileges:
+            - MANAGE
+            - EXECUTE
 
   model_services:
-    gpt_oss:
+    nemotron:
       parent: schemas/${var.catalog}.filing
-      model_service_id: gpt-oss
-      comment: PolicyPilot's governed LLM — routes to Groq gpt-oss-120b via the groq provider service
+      model_service_id: nemotron
+      comment: PolicyPilot governed LLM routed to NVIDIA Nemotron 3.5 Super VL through OpenRouter
       config:
         routing:
           destinations:
             - name: primary
               destination_type: DESTINATION_TYPE_EXTERNAL_FOUNDATION_MODEL
               external_model_config:
-                model_provider_service: model-provider-services/${var.catalog}.filing.groq
+                model_provider_service: model-provider-services/${var.catalog}.filing.openrouter
                 target:
-                  model: openai/gpt-oss-120b
-                  native_api_types: [openai/v1/chat/completions]
+                  model: nvidia/nemotron-3.5-super-vl:free
+                  native_api_types:
+                    - openai/v1/chat/completions
               traffic_percentage: 100
       grants:
         - principal: ${var.admin_user}
-          privileges: [MANAGE, EXECUTE]
+          privileges:
+            - MANAGE
+            - EXECUTE
         - principal: ${resources.apps.policypilot_app.service_principal_client_id}
-          privileges: [EXECUTE]
+          privileges:
+            - EXECUTE
+
+
+# resources:
+#   model_provider_services:
+#     groq:
+#       parent: schemas/${var.catalog}.filing
+#       model_provider_service_id: groq
+#       comment: Groq's OpenAI-compatible API (key injected from Azure Key Vault at deploy time)
+#       config:
+#         provider_type: EXTERNAL_MODEL_PROVIDER_TYPE_CUSTOM
+#         targets:
+#           - model: openai/gpt-oss-120b
+#             native_api_types: [openai/v1/chat/completions]
+#         custom:
+#           direct:
+#             # CUSTOM posts to this URL verbatim (no path appended), so it must be the full
+#             # chat-completions endpoint, not the /openai/v1 base.
+#             base_url: https://api.groq.com/openai/v1/chat/completions
+#             api_key:
+#               plaintext: ${var.groq_api_key}
+#       grants:
+#         - principal: ${var.admin_user}
+#           privileges: [MANAGE, EXECUTE]
+
+#   model_services:
+#     gpt_oss:
+#       parent: schemas/${var.catalog}.filing
+#       model_service_id: gpt-oss
+#       comment: PolicyPilot's governed LLM — routes to Groq gpt-oss-120b via the groq provider service
+#       config:
+#         routing:
+#           destinations:
+#             - name: primary
+#               destination_type: DESTINATION_TYPE_EXTERNAL_FOUNDATION_MODEL
+#               external_model_config:
+#                 model_provider_service: model-provider-services/${var.catalog}.filing.groq
+#                 target:
+#                   model: openai/gpt-oss-120b
+#                   native_api_types: [openai/v1/chat/completions]
+#               traffic_percentage: 100
+#       grants:
+#         - principal: ${var.admin_user}
+#           privileges: [MANAGE, EXECUTE]
+#         - principal: ${resources.apps.policypilot_app.service_principal_client_id}
+#           privileges: [EXECUTE]
