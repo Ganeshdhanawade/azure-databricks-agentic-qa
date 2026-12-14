@@ -1,5 +1,6 @@
 """Environment-driven configuration. Picks local vs. Databricks backends via PP_ENV."""
 
+
 from __future__ import annotations
 
 import os
@@ -15,44 +16,27 @@ DATA_DIR = REPO_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 CHROMA_DIR = DATA_DIR / "chroma"
 
-# A diversified set of large, well-known filers across sectors.
 DEFAULT_TICKERS = [
-    "AAPL",
-    "MSFT",
-    "JPM",
-    "GOOGL",
-    "AMZN",
-    "META",
-    "NVDA",
-    "TSLA",
-    "JNJ",
-    "V",
-    "WMT",
-    "CVX",
-    "PG",
-    "HD",
-    "BAC",
-    "KO",
-    "PEP",
-    "CSCO",
-    "INTC",
-    "DIS",
+    "AAPL", "MSFT", "JPM", "GOOGL", "AMZN",
+    "META", "NVDA", "TSLA", "JNJ", "V",
+    "WMT", "CVX", "PG", "HD", "BAC",
+    "KO", "PEP", "CSCO", "INTC", "DIS",
 ]
 
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
-# OpenRouter model configuration
+# OpenRouter configuration (preserved)
 OPENROUTER_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# Unity Catalog / Vector Search resource names
+# Unity Catalog / Vector Search
 UC_CATALOG = "topdatabrikecatelog"
 UC_SCHEMA = "filings"
 UC_CHUNKS_TABLE = f"{UC_CATALOG}.{UC_SCHEMA}.chunks"
 VECTOR_SEARCH_ENDPOINT = "aiendpoint"
 VECTOR_SEARCH_INDEX = f"{UC_CATALOG}.{UC_SCHEMA}.topsecretindex"
 
-# Unity Catalog AI Gateway model service routing to Nemotron
+# Databricks AI Gateway
 AI_GATEWAY_MODEL_SERVICE = f"{UC_CATALOG}.{UC_SCHEMA}.nemotron"
 
 
@@ -64,9 +48,15 @@ class Settings:
     databricks_host: str | None
     databricks_token: str | None
 
+    # Ollama configuration
+    ollama_base_url: str | None
+    ollama_username: str | None
+    ollama_password: str | None
+    ollama_model: str
+
     @property
     def is_local(self) -> bool:
-        return self.env == "local"
+        return self.env.lower() == "local"
 
 
 def get_settings() -> Settings:
@@ -79,6 +69,14 @@ def get_settings() -> Settings:
         ),
         databricks_host=os.environ.get("DATABRICKS_HOST") or None,
         databricks_token=os.environ.get("DATABRICKS_TOKEN") or None,
+
+        # Ollama environment variables
+        ollama_base_url=os.environ.get("OLLAMA_BASE_URL") or None,
+        ollama_username=os.environ.get("OLLAMA_USERNAME") or None,
+        ollama_password=os.environ.get("OLLAMA_PASSWORD") or None,
+        ollama_model=os.environ.get(
+            "OLLAMA_MODEL", "gpt-oss:20b"
+        ),
     )
 
 

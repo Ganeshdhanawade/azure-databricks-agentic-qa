@@ -22,10 +22,7 @@ class LLMClient(Protocol):
 
 
 class OllamaLLMClient:
-    """Calls a local Ollama model through its OpenAI-compatible API.
-
-    Authentication uses ngrok HTTP Basic Auth.
-    """
+    """Calls Ollama through its OpenAI-compatible API."""
 
     def __init__(
         self,
@@ -66,10 +63,18 @@ class OllamaLLMClient:
 class DatabricksGatewayLLMClient:
     """Calls the configured model through Databricks AI Gateway."""
 
-    def __init__(self, model_service: str = AI_GATEWAY_MODEL_SERVICE):
+    def __init__(
+        self,
+        model_service: str = AI_GATEWAY_MODEL_SERVICE,
+        host: str | None = None,
+        token: str | None = None,
+    ):
         from databricks.sdk import WorkspaceClient
 
-        self._client = WorkspaceClient()
+        self._client = WorkspaceClient(
+            host=host,
+            token=token,
+        )
         self._model_service = model_service
 
     def complete(self, system: str, messages: list[dict]) -> str:
@@ -109,8 +114,16 @@ def get_llm_client() -> LLMClient:
             model=settings.ollama_model,
         )
 
-    return DatabricksGatewayLLMClient()
+    if not settings.databricks_host:
+        raise RuntimeError("DATABRICKS_HOST is not set.")
 
+    if not settings.databricks_token:
+        raise RuntimeError("DATABRICKS_TOKEN is not set.")
+
+    return DatabricksGatewayLLMClient(
+        host=settings.databricks_host,
+        token=settings.databricks_token,
+    )
 
 
 # from __future__ import annotations

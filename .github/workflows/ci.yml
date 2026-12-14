@@ -64,11 +64,17 @@ jobs:
 
     env:
       PP_ENV: local
-      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+
+      # Ollama through ngrok
       OLLAMA_BASE_URL: ${{ vars.OLLAMA_BASE_URL }}
       OLLAMA_USERNAME: ${{ secrets.OLLAMA_USERNAME }}
       OLLAMA_PASSWORD: ${{ secrets.OLLAMA_PASSWORD }}
       OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
+
+      # Databricks configuration
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+
+      # SEC configuration
       SEC_EDGAR_USER_AGENT: ${{ vars.SEC_EDGAR_USER_AGENT }}
 
     steps:
@@ -104,7 +110,7 @@ jobs:
       - name: Validate Ollama credentials
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
           [ -n "$OLLAMA_BASE_URL" ] || {
             echo "OLLAMA_BASE_URL is missing"
@@ -137,17 +143,43 @@ jobs:
           echo "Ollama configuration is available."
 
       # -------------------------------------------
+      # Check Remote Ollama Connectivity
+      # -------------------------------------------
+
+      - name: Check Ollama connectivity
+        run: |
+          uv run python -c '
+          import os
+          import httpx
+
+          url = os.environ["OLLAMA_BASE_URL"].rstrip("/")
+          auth = (
+              os.environ["OLLAMA_USERNAME"],
+              os.environ["OLLAMA_PASSWORD"],
+          )
+
+          response = httpx.get(
+              url.removesuffix("/v1") + "/api/tags",
+              auth=auth,
+              timeout=30,
+          )
+
+          response.raise_for_status()
+          print("Remote Ollama is reachable.")
+          '
+
+      # -------------------------------------------
       # Ingest Golden Set Corpus
       # -------------------------------------------
 
-      - name: Ingest golden-set corpus into local Chroma
+      - name: Ingest golden-set corpus
         run: uv run python -m policypilot.ingestion.pipeline
 
       # -------------------------------------------
-      # Run Agent Evaluation using Local Ollama
+      # Run Agent Evaluation
       # -------------------------------------------
 
-      - name: Run Databricks Agent Evaluation
+      - name: Run MLflow Agent Evaluation using Ollama
         run: uv run python -m policypilot.eval.agent_eval
 
 
