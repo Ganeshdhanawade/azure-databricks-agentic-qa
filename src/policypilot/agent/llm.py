@@ -33,9 +33,16 @@ class OllamaLLMClient:
     ):
         import httpx
 
+        timeout = httpx.Timeout(
+            connect=15.0,
+            read=300.0,
+            write=30.0,
+            pool=30.0,
+        )
+
         self._client = httpx.Client(
             auth=httpx.BasicAuth(username, password),
-            timeout=60.0,
+            timeout=timeout,
         )
         self._base_url = base_url.rstrip("/")
         self._model = model
