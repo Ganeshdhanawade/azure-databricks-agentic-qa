@@ -16,52 +16,88 @@
 # the human admin (var.admin_user) MANAGE, and the App's own service principal EXECUTE on the
 # model service (definer's privileges: it needs nothing on the provider service).
 
+
 resources:
+
+  # --------------------------------------------------
+  # 1. LOCAL OLLAMA MODEL PROVIDER
+  # --------------------------------------------------
+
   model_provider_services:
-    openrouter:
+
+    qwen_local:
       parent: schemas/${var.catalog}.filing
-      model_provider_service_id: openrouter
-      comment: OpenRouter OpenAI-compatible API using NVIDIA Nemotron 3.5 Super VL free model
+
+      model_provider_service_id: qwen-local
+
+      comment: Local Ollama Qwen 3.5 9B through ngrok Basic Authentication
+
       config:
         provider_type: EXTERNAL_MODEL_PROVIDER_TYPE_CUSTOM
+
         targets:
-          - model: nvidia/nemotron-3.5-super-vl:free
+          - model: qwen3.5:9b
             native_api_types:
               - openai/v1/chat/completions
+
         custom:
           direct:
-            # Full OpenRouter Chat Completions endpoint
-            base_url: https://openrouter.ai/api/v1/chat/completions
-            api_key:
-              plaintext: ${var.openrouter_api_key}
+            # ngrok URL with Ollama OpenAI-compatible API
+            base_url: ${var.ollama_base_url}
+
+            # Existing ngrok username and password
+            # Sent as Authorization: Basic <base64 credentials>
+            header_auth:
+              api_key_name: Authorization
+              api_key_value:
+                plaintext: ${var.ollama_basic_auth}
+
       grants:
         - principal: ${var.admin_user}
           privileges:
             - MANAGE
             - EXECUTE
 
+
+  # --------------------------------------------------
+  # 2. DATABRICKS GOVERNED MODEL SERVICE
+  # --------------------------------------------------
+
   model_services:
-    nemotron:
+
+    qwen_local_model:
       parent: schemas/${var.catalog}.filing
-      model_service_id: nemotron
-      comment: PolicyPilot governed LLM routed to NVIDIA Nemotron 3.5 Super VL through OpenRouter
+
+      model_service_id: qwen-local-model
+
+      comment: PolicyPilot governed local Ollama Qwen 3.5 9B model
+
       config:
         routing:
           destinations:
+
             - name: primary
+
               destination_type: DESTINATION_TYPE_EXTERNAL_FOUNDATION_MODEL
+
               external_model_config:
-                model_provider_service: model-provider-services/${var.catalog}.filing.openrouter
+
+                model_provider_service: model-provider-services/${var.catalog}.filing.qwen-local
+
                 target:
-                  model: nvidia/nemotron-3.5-super-vl:free
+                  model: gpt-oss:20b
                   native_api_types:
                     - openai/v1/chat/completions
+
               traffic_percentage: 100
+
       grants:
         - principal: ${var.admin_user}
           privileges:
             - MANAGE
             - EXECUTE
+
+        # PolicyPilot application permission
         - principal: ${resources.apps.policypilot_app.service_principal_client_id}
           privileges:
             - EXECUTE

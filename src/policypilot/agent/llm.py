@@ -6,14 +6,13 @@ doesn't provide. Local dev still calls Groq directly with a raw
 is a developer sandbox never exposed to untrusted users.
 """
 
+
 from __future__ import annotations
 
 from typing import Protocol
 
 from policypilot.config import (
     AI_GATEWAY_MODEL_SERVICE,
-    OPENROUTER_BASE_URL,
-    OPENROUTER_MODEL,
     get_settings,
 )
 
@@ -22,43 +21,50 @@ class LLMClient(Protocol):
     def complete(self, system: str, messages: list[dict]) -> str: ...
 
 
-class OpenRouterLLMClient:
-    """Calls NVIDIA Nemotron through OpenRouter's OpenAI-compatible API."""
+class OllamaLLMClient:
+    """Calls a local Ollama model through its OpenAI-compatible API.
+
+    Authentication uses ngrok HTTP Basic Auth.
+    """
 
     def __init__(
         self,
-        api_key: str,
-        model: str = OPENROUTER_MODEL,
+        base_url: str,
+        username: str,
+        password: str,
+        model: str = "gpt-oss:20b",
     ):
-        from openai import OpenAI
+        import httpx
 
-        self._client = OpenAI(
-            api_key=api_key,
-            base_url=OPENROUTER_BASE_URL,
-            max_retries=3,
+        self._client = httpx.Client(
+            auth=httpx.BasicAuth(username, password),
             timeout=60.0,
         )
+        self._base_url = base_url.rstrip("/")
         self._model = model
 
     def complete(self, system: str, messages: list[dict]) -> str:
-        response = self._client.chat.completions.create(
-            model=self._model,
-            max_tokens=1024,
-            messages=[
-                {"role": "system", "content": system},
-                *messages,
-            ],
+        response = self._client.post(
+            f"{self._base_url}/chat/completions",
+            json={
+                "model": self._model,
+                "max_tokens": 1024,
+                "messages": [
+                    {"role": "system", "content": system},
+                    *messages,
+                ],
+                "stream": False,
+            },
         )
 
-        return response.choices[0].message.content or ""
+        response.raise_for_status()
+        result = response.json()
+
+        return result["choices"][0]["message"]["content"] or ""
 
 
 class DatabricksGatewayLLMClient:
-    """Calls NVIDIA Nemotron through the Databricks AI Gateway model service.
-
-    Authentication uses the Databricks workspace credentials available
-    to the application.
-    """
+    """Calls the configured model through Databricks AI Gateway."""
 
     def __init__(self, model_service: str = AI_GATEWAY_MODEL_SERVICE):
         from databricks.sdk import WorkspaceClient
@@ -87,16 +93,24 @@ def get_llm_client() -> LLMClient:
     settings = get_settings()
 
     if settings.is_local:
-        if not settings.openrouter_api_key:
-            raise RuntimeError(
-                "OPENROUTER_API_KEY is not set. Add your OpenRouter key to the .env file."
-            )
+        if not settings.ollama_base_url:
+            raise RuntimeError("OLLAMA_BASE_URL is not set.")
 
-        return OpenRouterLLMClient(
-            api_key=settings.openrouter_api_key,
+        if not settings.ollama_username:
+            raise RuntimeError("OLLAMA_USERNAME is not set.")
+
+        if not settings.ollama_password:
+            raise RuntimeError("OLLAMA_PASSWORD is not set.")
+
+        return OllamaLLMClient(
+            base_url=settings.ollama_base_url,
+            username=settings.ollama_username,
+            password=settings.ollama_password,
+            model=settings.ollama_model,
         )
 
     return DatabricksGatewayLLMClient()
+
 
 
 # from __future__ import annotations

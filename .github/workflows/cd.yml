@@ -8,6 +8,9 @@ name: CD (Databricks Asset Bundle)
 #     (resources/ai_gateway.yml), so it's never stored in GitHub.
 
 
+
+name: CD
+
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +18,11 @@ on:
         description: "Bundle target to deploy (dev/staging/prod)"
         required: true
         default: dev
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
 
 permissions:
   id-token: write
@@ -22,11 +30,23 @@ permissions:
 
 jobs:
   deploy:
+    name: Deploy PolicyPilot
     runs-on: ubuntu-latest
+
     environment: ${{ inputs.target }}
 
     steps:
-      - uses: actions/checkout@v4
+
+      # -------------------------------------------
+      # 1. Checkout Repository
+      # -------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # -------------------------------------------
+      # 2. Azure Authentication using OIDC
+      # -------------------------------------------
 
       - name: Azure login (OIDC)
         uses: azure/login@v2
@@ -35,29 +55,82 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Read OpenRouter API key from Key Vault
-        shell: bash
-        run: |
-          key=$(az keyvault secret show \
-            --vault-name "${{ secrets.KEY_VAULT_NAME }}" \
-            --name openrouter-api-key \
-            --query value -o tsv)
-
-          [ -n "$key" ] || {
-            echo "openrouter-api-key is empty in Key Vault"
-            exit 1
-          }
-
-          echo "::add-mask::$key"
-          echo "BUNDLE_VAR_openrouter_api_key=$key" >> "$GITHUB_ENV"
+      # -------------------------------------------
+      # 3. Install Databricks CLI
+      # -------------------------------------------
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
+
+      # -------------------------------------------
+      # 4. Configure Local Ollama Credentials
+      # -------------------------------------------
+
+      - name: Configure Ollama ngrok authentication
+        shell: bash
+
+        env:
+          OLLAMA_BASE_URL: ${{ secrets.OLLAMA_BASE_URL }}
+          OLLAMA_USERNAME: ${{ secrets.OLLAMA_USERNAME }}
+          OLLAMA_PASSWORD: ${{ secrets.OLLAMA_PASSWORD }}
+
+        run: |
+
+          # Check required secrets
+
+          [ -n "$OLLAMA_BASE_URL" ] || {
+            echo "OLLAMA_BASE_URL is missing"
+            exit 1
+          }
+
+          [ -n "$OLLAMA_USERNAME" ] || {
+            echo "OLLAMA_USERNAME is missing"
+            exit 1
+          }
+
+          [ -n "$OLLAMA_PASSWORD" ] || {
+            echo "OLLAMA_PASSWORD is missing"
+            exit 1
+          }
+
+          # Check HTTPS URL
+
+          [[ "$OLLAMA_BASE_URL" == https://* ]] || {
+            echo "OLLAMA_BASE_URL must use HTTPS"
+            exit 1
+          }
+
+          # Generate HTTP Basic Authentication
+
+          BASIC_AUTH=$(printf '%s' "$OLLAMA_USERNAME:$OLLAMA_PASSWORD" | base64 | tr -d '\n')
+
+          BASIC_AUTH_HEADER="Basic $BASIC_AUTH"
+
+          # Mask credentials in GitHub Actions logs
+
+          echo "::add-mask::$BASIC_AUTH"
+          echo "::add-mask::$BASIC_AUTH_HEADER"
+
+          # Pass values to Databricks Asset Bundle
+
+          echo "BUNDLE_VAR_ollama_base_url=$OLLAMA_BASE_URL" >> "$GITHUB_ENV"
+
+          echo "BUNDLE_VAR_ollama_basic_auth=$BASIC_AUTH_HEADER" >> "$GITHUB_ENV"
+
+          echo "Ollama configuration completed successfully."
+
+      # -------------------------------------------
+      # 5. Validate Databricks Bundle
+      # -------------------------------------------
 
       - name: Validate bundle
         run: databricks bundle validate -t ${{ inputs.target }}
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+
+      # -------------------------------------------
+      # 6. Deploy Databricks Bundle
+      # -------------------------------------------
 
       - name: Deploy bundle
         run: databricks bundle deploy -t ${{ inputs.target }}
