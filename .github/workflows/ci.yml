@@ -1,5 +1,6 @@
 
 
+
 name: CI
 
 on:
@@ -64,6 +65,15 @@ jobs:
       contents: read
       id-token: write
 
+    env:
+      PP_ENV: local
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      OLLAMA_BASE_URL: ${{ vars.OLLAMA_BASE_URL }}
+      OLLAMA_USERNAME: ${{ secrets.OLLAMA_USERNAME }}
+      OLLAMA_PASSWORD: ${{ secrets.OLLAMA_PASSWORD }}
+      OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
+      SEC_EDGAR_USER_AGENT: ${{ vars.SEC_EDGAR_USER_AGENT }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -96,12 +106,9 @@ jobs:
 
       - name: Validate Ollama credentials
         shell: bash
-        env:
-          OLLAMA_BASE_URL: ${{ secrets.OLLAMA_BASE_URL }}
-          OLLAMA_USERNAME: ${{ secrets.OLLAMA_USERNAME }}
-          OLLAMA_PASSWORD: ${{ secrets.OLLAMA_PASSWORD }}
-
         run: |
+          set -e
+
           [ -n "$OLLAMA_BASE_URL" ] || {
             echo "OLLAMA_BASE_URL is missing"
             exit 1
@@ -117,6 +124,19 @@ jobs:
             exit 1
           }
 
+          [ -n "$OLLAMA_MODEL" ] || {
+            echo "OLLAMA_MODEL is missing"
+            exit 1
+          }
+
+          case "$OLLAMA_BASE_URL" in
+            https://*) ;;
+            *)
+              echo "OLLAMA_BASE_URL must use HTTPS"
+              exit 1
+              ;;
+          esac
+
           echo "Ollama configuration is available."
 
       # -------------------------------------------
@@ -125,8 +145,6 @@ jobs:
 
       - name: Ingest golden-set corpus into local Chroma
         run: uv run python -m policypilot.ingestion.pipeline
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
 
       # -------------------------------------------
       # Run Agent Evaluation using Local Ollama
@@ -134,20 +152,6 @@ jobs:
 
       - name: Run Databricks Agent Evaluation
         run: uv run python -m policypilot.eval.agent_eval
-
-        env:
-          PP_ENV: local
-
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-
-          OLLAMA_BASE_URL: ${{ secrets.OLLAMA_BASE_URL }}
-          OLLAMA_USERNAME: ${{ secrets.OLLAMA_USERNAME }}
-          OLLAMA_PASSWORD: ${{ secrets.OLLAMA_PASSWORD }}
-
-          OLLAMA_MODEL: qwen3.5:9b
-
-          SEC_EDGAR_USER_AGENT: ${{ vars.SEC_EDGAR_USER_AGENT }}
-
 
 
 # on:
