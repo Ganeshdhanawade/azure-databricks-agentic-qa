@@ -11,4 +11,4 @@ resources:
     policypilot_app:
       name: policypilot
       description: Governed regulatory/policy Q&A copilot
-      source_code_path: ..
+      source_code_path: .
