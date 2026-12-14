@@ -12,6 +12,7 @@ judges) — see docs/DEPLOYMENT_GUIDE.md. Runs against a local vector store (PP_
 same as the app), so it never depends on a live Databricks Vector Search endpoint.
 """
 
+
 from __future__ import annotations
 
 import json
@@ -27,7 +28,7 @@ from mlflow.genai.scorers import (
 
 from policypilot.agent.graph import CITATION_RE, ask
 from policypilot.agent.llm import LLMClient, get_llm_client
-from policypilot.config import REPO_ROOT, get_settings
+from policypilot.config import REPO_ROOT
 from policypilot.ingestion.pipeline import get_vector_store
 from policypilot.retrieval.base import SearchResult, VectorStore
 
@@ -104,17 +105,12 @@ def _build_predict_fn(
 
 
 def run_agent_eval() -> dict:
-    """Run agent evaluation using the configured OpenRouter LLM."""
+    """Run agent evaluation using the configured LLM client."""
 
-    settings = get_settings()
-
-    if not settings.openrouter_api_key:
-        raise RuntimeError(
-            "OPENROUTER_API_KEY is not set. "
-            "Add it to your environment or GitHub Actions dev environment secrets."
-        )
-
+    # Select Ollama for local environment or Databricks Gateway
+    # for deployed environments.
     llm = get_llm_client()
+
     store = get_vector_store()
     dataset = load_golden_dataset()
 
@@ -144,6 +140,7 @@ def run_agent_eval() -> dict:
 
 if __name__ == "__main__":
     run_agent_eval()
+
 
 
 # from __future__ import annotations
