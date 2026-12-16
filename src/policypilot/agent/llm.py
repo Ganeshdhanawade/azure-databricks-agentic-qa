@@ -58,6 +58,12 @@ class OllamaLLMClient:
                     *messages,
                 ],
                 "stream": False,
+                # gpt-oss/qwen3.5 are reasoning models that otherwise spend ~15-20s writing
+                # an unsolicited "reasoning" trace before the actual answer, even for a
+                # one-line JSON reply — long enough to trip the Unity Gateway's upstream
+                # timeout. Disabling it cuts latency drastically with no behavior change
+                # the agent relies on (only `content` is ever read, never `reasoning`).
+                "think": False,
             },
         )
 
@@ -68,20 +74,15 @@ class OllamaLLMClient:
 
 
 class DatabricksGatewayLLMClient:
-    """Calls the configured model through Databricks AI Gateway."""
+    """Calls the configured model through Databricks AI Gateway. Auth is the Databricks
+    App's own auto-injected service principal credentials (DATABRICKS_HOST/CLIENT_ID/
+    CLIENT_SECRET), picked up automatically by WorkspaceClient's unified auth when
+    constructed with no args — there's no static DATABRICKS_TOKEN in a deployed App."""
 
-    def __init__(
-        self,
-        model_service: str = AI_GATEWAY_MODEL_SERVICE,
-        host: str | None = None,
-        token: str | None = None,
-    ):
+    def __init__(self, model_service: str = AI_GATEWAY_MODEL_SERVICE):
         from databricks.sdk import WorkspaceClient
 
-        self._client = WorkspaceClient(
-            host=host,
-            token=token,
-        )
+        self._client = WorkspaceClient()
         self._model_service = model_service
 
     def complete(self, system: str, messages: list[dict]) -> str:
@@ -95,6 +96,12 @@ class DatabricksGatewayLLMClient:
                     {"role": "system", "content": system},
                     *messages,
                 ],
+                # See OllamaLLMClient.complete for why: the upstream reasoning model burns
+                # ~15-20s on an unsolicited "thinking" trace even for a one-line answer,
+                # long enough to trip the Unity Gateway's own upstream timeout (503 "The
+                # service at /v1/chat/completions is temporarily unavailable"). Only
+                # `content` is ever read below, never a `reasoning` field.
+                "think": False,
             },
         )
 
@@ -121,16 +128,7 @@ def get_llm_client() -> LLMClient:
             model=settings.ollama_model,
         )
 
-    if not settings.databricks_host:
-        raise RuntimeError("DATABRICKS_HOST is not set.")
-
-    if not settings.databricks_token:
-        raise RuntimeError("DATABRICKS_TOKEN is not set.")
-
-    return DatabricksGatewayLLMClient(
-        host=settings.databricks_host,
-        token=settings.databricks_token,
-    )
+    return DatabricksGatewayLLMClient()
 
 
 # from __future__ import annotations

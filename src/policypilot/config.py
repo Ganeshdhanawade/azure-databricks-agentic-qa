@@ -29,15 +29,17 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 OPENROUTER_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# Unity Catalog / Vector Search
+# Unity Catalog / Vector Search — schema "filing" (singular), matching the actual
+# workspace catalog and resources/ai_gateway.yml's `parent` (schemas/${var.catalog}.filing).
 UC_CATALOG = "topdatabrikecatelog"
-UC_SCHEMA = "filings"
+UC_SCHEMA = "filing"
 UC_CHUNKS_TABLE = f"{UC_CATALOG}.{UC_SCHEMA}.chunks"
 VECTOR_SEARCH_ENDPOINT = "aiendpoint"
-VECTOR_SEARCH_INDEX = f"{UC_CATALOG}.{UC_SCHEMA}.topsecretindex"
+VECTOR_SEARCH_INDEX = f"{UC_CATALOG}.{UC_SCHEMA}.topsecratindex"
 
-# Databricks AI Gateway
-AI_GATEWAY_MODEL_SERVICE = f"{UC_CATALOG}.{UC_SCHEMA}.nemotron"
+# Databricks AI Gateway — model_service_id from resources/ai_gateway.yml
+# (qwen_local_model -> "qwen-local-model"), same schema as above.
+AI_GATEWAY_MODEL_SERVICE = f"{UC_CATALOG}.{UC_SCHEMA}.qwen-local-model"
 
 
 @dataclass(frozen=True)
